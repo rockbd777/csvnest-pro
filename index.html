@@ -1,0 +1,2670 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSVNest Pro — Microstock Contributor Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        /* Dropzone highlight */
+        .dropzone-active {
+            border-color: #4f46e5 !important;
+            background-color: rgba(79, 70, 229, 0.08) !important;
+        }
+        /* Tab fade transition */
+        .tab-panel { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo -->
+            <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="switchTab('generator')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-sm shadow-indigo-500/20">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                </div>
+                <div class="leading-none">
+                    <div class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">
+                        CSV<span class="text-indigo-600 dark:text-indigo-400">Nest</span>
+                    </div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Pro Studio</div>
+                </div>
+            </div>
+
+            <!-- Desktop Navigation Tabs -->
+            <nav class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                <button onclick="switchTab('generator')" data-tab="generator" class="nav-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generator
+                </button>
+                <button onclick="switchTab('queue')" data-tab="queue" class="nav-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Queue & Export
+                    <span id="nav-queue-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">0</span>
+                </button>
+                <button onclick="switchTab('cleaner')" data-tab="cleaner" class="nav-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Keyword Cleaner
+                </button>
+                <button onclick="switchTab('tracker')" data-tab="tracker" class="nav-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Adobe Tracker
+                </button>
+                <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i> Settings
+                </button>
+            </nav>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" title="Toggle Dark / Light Mode">
+                    <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+                <button onclick="exportCSV('Adobe Stock')" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Quick Export
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile / Tablet Scrollable Tab Bar -->
+        <div class="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+            <div class="flex items-center gap-1.5 px-3 py-2 min-w-max">
+                <button onclick="switchTab('generator')" data-tab="generator" class="mob-nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generator
+                </button>
+                <button onclick="switchTab('queue')" data-tab="queue" class="mob-nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Queue (<span id="mob-queue-badge">0</span>)
+                </button>
+                <button onclick="switchTab('cleaner')" data-tab="cleaner" class="mob-nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Cleaner
+                </button>
+                <button onclick="switchTab('tracker')" data-tab="tracker" class="mob-nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Tracker
+                </button>
+                <button onclick="switchTab('settings')" data-tab="settings" class="mob-nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i> Settings
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ======================================================= -->
+        <!-- TAB 1: METADATA GENERATOR                               -->
+        <!-- ======================================================= -->
+        <section id="tab-generator" class="tab-panel space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Metadata Generator</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Upload your vector or photo, optimize SEO score, check trademarks, and save to the export queue.</p>
+                </div>
+                <button onclick="resetGeneratorForm()" class="self-start sm:self-auto px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Form
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left Column: Uploader + Presets + SEO Score -->
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Upload Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="image-plus" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                                Asset Upload & Preview
+                            </h2>
+                            <span id="upload-status" class="text-[11px] font-medium text-slate-400">No file</span>
+                        </div>
+
+                        <div id="dropzone" class="relative border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-all">
+                            <input type="file" id="file-input" accept="image/*,.svg,.eps,.ai" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                            <div class="pointer-events-none flex flex-col items-center">
+                                <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-2.5">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                </div>
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">Drag & drop image or vector here</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">JPG, PNG, WebP, SVG, EPS</p>
+                            </div>
+                        </div>
+
+                        <div id="preview-box" class="hidden space-y-2">
+                            <div class="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 aspect-video flex items-center justify-center">
+                                <img id="preview-img" src="" alt="Preview" class="max-h-full max-w-full object-contain">
+                                <button onclick="clearPreview()" class="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/70 hover:bg-red-600 text-white transition-colors" title="Remove">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                                <span id="preview-name" class="font-medium truncate max-w-[75%]"></span>
+                                <span id="preview-size"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Presets Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="zap" class="w-4 h-4 text-emerald-500"></i>
+                            Quick Presets
+                        </h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+                            <button onclick="applyPreset('infographic')" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 transition-all text-left">
+                                <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">Infographic Vector</div>
+                                    <div class="text-[11px] text-slate-500 truncate">Scrum sprint 5-step process flow</div>
+                                </div>
+                            </button>
+                            <button onclick="applyPreset('resume')" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 transition-all text-left">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">Resume Template</div>
+                                    <div class="text-[11px] text-slate-500 truncate">Modern minimalist A4 CV layout</div>
+                                </div>
+                            </button>
+                            <button onclick="applyPreset('icon')" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 transition-all text-left">
+                                <div class="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="shapes" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">Business Icon</div>
+                                    <div class="text-[11px] text-slate-500 truncate">Flat corporate outline icon set</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live SEO Score Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="gauge" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                                Live SEO Score
+                            </h2>
+                            <span id="seo-score-text" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div id="seo-score-bar" class="h-full rounded-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p id="seo-score-tip" class="text-[11px] text-slate-500 dark:text-slate-400">Add a filename, descriptive title (40+ chars), and at least 15 keywords.</p>
+
+                        <!-- Trademark Alert Banner -->
+                        <div id="trademark-warning" class="hidden p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-start gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                            <div>
+                                <span class="font-bold">Trademark Warning:</span>
+                                <span id="trademark-list"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Metadata Editor Form -->
+                <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Filename <span class="text-red-500">*</span></label>
+                            <input type="text" id="gen-filename" oninput="evaluateSEO()" placeholder="e.g., scrum-sprint-infographic.eps" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">Title <span class="text-red-500">*</span></label>
+                                <span id="title-len" class="text-[11px] text-slate-400">0 / 200</span>
+                            </div>
+                            <input type="text" id="gen-title" maxlength="200" oninput="evaluateSEO()" placeholder="Clear, keyword-rich commercial title..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Description</label>
+                            <textarea id="gen-desc" rows="2" oninput="evaluateSEO()" placeholder="Concise description for Shutterstock, Freepik, and Dreamstime..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 resize-none"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Category</label>
+                            <select id="gen-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500">
+                                <option value="Business">Business / Finance</option>
+                                <option value="Technology">Technology / Science</option>
+                                <option value="Graphic Resources">Graphic Resources</option>
+                                <option value="Abstract">Abstract / Backgrounds</option>
+                                <option value="Education">Education</option>
+                                <option value="Illustrations">Illustrations / Clip Art</option>
+                                <option value="Lifestyle">Lifestyle / People</option>
+                                <option value="Culture and Religion">Culture and Religion</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-end pb-1">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 w-full">
+                                <input type="checkbox" id="gen-ai" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-500"></i>
+                                    Generative AI Asset
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Keywords Chips Section -->
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                Keywords
+                                <span id="kw-count-badge" class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">0 / 50</span>
+                            </label>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <button onclick="deduplicateKeywords()" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Deduplicate</button>
+                                <span class="text-slate-300 dark:text-slate-700">|</span>
+                                <button onclick="clearKeywords()" class="font-medium text-slate-500 hover:text-red-500">Clear All</button>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <input type="text" id="kw-input" placeholder="Add comma-separated keywords & press Enter..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500">
+                            <button onclick="addKeywordsFromInput()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-indigo-600 text-white text-xs font-semibold transition-colors">Add</button>
+                        </div>
+
+                        <div id="kw-chips" class="min-h-[110px] max-h-[220px] overflow-y-auto p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-wrap gap-1.5 content-start"></div>
+                    </div>
+
+                    <!-- Save Button -->
+                    <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                        <button onclick="saveAssetToQueue()" id="save-asset-btn" class="flex-1 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span id="save-asset-btn-text">Save to Queue</span>
+                        </button>
+                        <button onclick="switchTab('queue')" class="py-3 px-5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                            View Queue
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: SAVED QUEUE & CSV EXPORT                         -->
+        <!-- ======================================================= -->
+        <section id="tab-queue" class="tab-panel hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Saved Queue & CSV Export</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Manage saved assets, run bulk actions, send items to your Adobe Stock Tracker, or export platform-ready CSVs.</p>
+                </div>
+            </div>
+
+            <!-- Export Buttons Bar -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <i data-lucide="file-down" class="w-4 h-4 text-emerald-500"></i> Export CSV for:
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportCSV('Adobe Stock')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">Adobe Stock</button>
+                    <button onclick="exportCSV('Shutterstock')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors">Shutterstock</button>
+                    <button onclick="exportCSV('Freepik')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors">Freepik</button>
+                    <button onclick="exportCSV('Dreamstime')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors">Dreamstime</button>
+                    <button onclick="exportCSV('Vecteezy')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors">Vecteezy</button>
+                </div>
+            </div>
+
+            <!-- Queue Table Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <!-- Search & Bulk Actions -->
+                <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="relative flex-1 max-w-sm">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="queue-search" oninput="renderQueue()" placeholder="Search filename, title, or tag..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="queue-filter-cat" onchange="renderQueue()" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            <option value="">All Categories</option>
+                            <option value="Business">Business</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Graphic Resources">Graphic Resources</option>
+                            <option value="Abstract">Abstract</option>
+                            <option value="Education">Education</option>
+                        </select>
+                        <button onclick="bulkToggleAI()" class="px-3 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-900 text-xs font-semibold hover:bg-purple-100 transition-colors">
+                            Toggle AI Selected
+                        </button>
+                        <button onclick="bulkDeleteQueue()" class="px-3 py-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 text-xs font-semibold hover:bg-red-100 transition-colors">
+                            Delete Selected
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                <th class="py-3 px-4 w-10">
+                                    <input type="checkbox" id="select-all-queue" onchange="toggleSelectAllQueue(this.checked)" class="w-4 h-4 rounded text-indigo-600">
+                                </th>
+                                <th class="py-3 px-4 font-semibold">Filename</th>
+                                <th class="py-3 px-4 font-semibold">Title & Category</th>
+                                <th class="py-3 px-4 font-semibold">Keywords</th>
+                                <th class="py-3 px-4 font-semibold">AI</th>
+                                <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queue-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 3: KEYWORD CLEANER                                  -->
+        <!-- ======================================================= -->
+        <section id="tab-cleaner" class="tab-panel hidden space-y-6">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Keyword Cleaner</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Paste comma or newline-separated keywords to deduplicate, sort A–Z, and strip trademarked brand names.</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">Raw Keywords Input</label>
+                    <span id="cleaner-stats" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 tags</span>
+                </div>
+
+                <textarea id="cleaner-input" rows="8" oninput="updateCleanerStats()" placeholder="Paste your keywords here (comma or newline separated)&#10;e.g.: vector, Nike, infographic, apple, scrum, Scrum, business, disney, google, workflow..." class="w-full p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+
+                <div class="flex flex-wrap gap-2.5">
+                    <button onclick="cleanDeduplicate()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="filter" class="w-3.5 h-3.5"></i> Deduplicate
+                    </button>
+                    <button onclick="cleanSort()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="arrow-down-a-z" class="w-3.5 h-3.5"></i> Sort A–Z
+                    </button>
+                    <button onclick="cleanRemoveTrademarks()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Remove Trademarks
+                    </button>
+                    <button onclick="copyCleanedTags()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Clean Tags
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400">
+                    <span class="font-semibold text-slate-800 dark:text-slate-200">Protected Trademark List:</span>
+                    Nike, Apple, Disney, Google, Adidas, Adobe, Microsoft, Facebook, Instagram, Coca-Cola, Pepsi, Marvel, Pixar, Ferrari, BMW, Starbucks, Amazon, Tesla, YouTube, TikTok.
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 4: ADOBE STOCK TRACKER                              -->
+        <!-- ======================================================= -->
+        <section id="tab-tracker" class="tab-panel hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Adobe Stock Tracker</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Track your daily earnings, downloads, monthly goals, and asset approval status.</p>
+                </div>
+                <button onclick="exportTrackerCSV()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Tracker CSV
+                </button>
+            </div>
+
+            <!-- KPI Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <span>Total Earnings</span>
+                        <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-500"></i>
+                    </div>
+                    <div id="kpi-earnings" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">$0.00</div>
+                    <div class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-medium">All logged sales</div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <span>Total Downloads</span>
+                        <i data-lucide="download-cloud" class="w-4 h-4 text-indigo-500"></i>
+                    </div>
+                    <div id="kpi-downloads" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">Cumulative licenses</div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <span>Pending Assets</span>
+                        <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+                    </div>
+                    <div id="kpi-pending" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</div>
+                    <div class="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-medium">Awaiting Adobe review</div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <span>Monthly Goal ($100)</span>
+                        <span id="kpi-goal-pct" class="text-indigo-600 dark:text-indigo-400 font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-4">
+                        <div id="kpi-goal-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div id="kpi-goal-text" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 font-medium">$0.00 / $100.00</div>
+                </div>
+            </div>
+
+            <!-- Chart + Log Entry Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- SVG Bar Chart -->
+                <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Recent Earnings Trend ($)</h2>
+                        <span class="text-[11px] font-medium text-slate-400">Last 7 logs</span>
+                    </div>
+                    <div id="tracker-chart-container" class="w-full overflow-x-auto"></div>
+                </div>
+
+                <!-- Log Form -->
+                <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-white">Log Asset / Daily Earnings</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="tr-title" placeholder="Asset Title or Note (e.g., Scrum Infographic)" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Date</label>
+                                <input type="date" id="tr-date" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Status</label>
+                                <select id="tr-status" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    <option value="Pending">Pending</option>
+                                    <option value="Approved">Approved</option>
+                                    <option value="Rejected">Rejected</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Earnings ($)</label>
+                                <input type="number" step="0.01" min="0" id="tr-earnings" placeholder="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">Downloads</label>
+                                <input type="number" min="0" id="tr-downloads" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                        </div>
+                        <button onclick="addTrackerEntry()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">
+                            Add Entry to Tracker
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submission Status Table -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-white">Submission Status & Earnings Log</h2>
+                    <span id="tracker-count" class="text-xs font-medium text-slate-400">0 entries</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                <th class="py-3 px-4 font-semibold">Date</th>
+                                <th class="py-3 px-4 font-semibold">Asset Title</th>
+                                <th class="py-3 px-4 font-semibold">Status</th>
+                                <th class="py-3 px-4 font-semibold">Downloads</th>
+                                <th class="py-3 px-4 font-semibold">Earnings</th>
+                                <th class="py-3 px-4 font-semibold text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tracker-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 5: SETTINGS                                         -->
+        <!-- ======================================================= -->
+        <section id="tab-settings" class="tab-panel hidden space-y-6">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Settings</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Configure your local AI API keys and manage demo data. All keys stay strictly inside your browser's localStorage.</p>
+            </div>
+
+            <div class="max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Google Gemini API Key (Optional)</label>
+                    <input type="password" id="set-gemini-key" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">OpenRouter API Key (Optional)</label>
+                    <input type="password" id="set-openrouter-key" placeholder="sk-or-v1-..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Monthly Adobe Stock Goal ($)</label>
+                    <input type="number" id="set-monthly-goal" min="10" step="10" value="100" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                </div>
+                <div class="flex flex-wrap gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">
+                        Save Settings
+                    </button>
+                    <button onclick="resetDemoData()" class="px-5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 hover:bg-red-100 text-xs font-semibold transition-colors">
+                        Reset Demo Data
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p>© 2026 <strong class="text-slate-700 dark:text-slate-200">CSVNest Pro</strong> — Microstock Contributor Studio</p>
+            <p>100% Client-Side • Stored in LocalStorage</p>
+        </div>
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        // --- Constants & Default Sample Data ---
+        const TRADEMARKS = ['nike','apple','disney','google','adidas','adobe','microsoft','facebook','instagram','coca-cola','pepsi','marvel','pixar','ferrari','bmw','starbucks','amazon','tesla','youtube','tiktok'];
+
+        const PRESETS = {
+            infographic: {
+                filename: 'scrum-sprint-steps-infographic.eps',
+                title: 'Scrum Sprint Steps Agile Cycle 5 Stage Process Flow Infographic Vector',
+                description: 'Professional 5-step horizontal Scrum sprint cycle infographic vector showing Product Backlog, Sprint Plan, Daily Standup, Sprint Review, and Sprint Retro with modern icons.',
+                category: 'Business',
+                isAI: true,
+                keywords: ['scrum','sprint','agile','sprint cycle','scrum steps','project management','infographic','process flow','workflow','agile methodology','software development','product backlog','sprint plan','daily standup','sprint review','sprint retro','5 steps','roadmap','business diagram','vector infographic','kanban','scrum board','team collaboration']
+            },
+            resume: {
+                filename: 'modern-minimalist-resume-template.eps',
+                title: 'Modern Minimalist Resume CV Template Clean Professional A4 Layout',
+                description: 'Clean and editable A4 resume and curriculum vitae template design with structured sections for experience, education, and skills.',
+                category: 'Graphic Resources',
+                isAI: false,
+                keywords: ['resume','cv','curriculum vitae','resume template','modern resume','minimalist cv','job application','a4 layout','career','hiring','professional','clean design','typography','corporate cv','editable vector','portfolio','human resources','interview','cover letter']
+            },
+            icon: {
+                filename: 'business-strategy-icons-set.eps',
+                title: 'Modern Business Strategy Outline Icon Set Minimalist Corporate Vectors',
+                description: 'Clean set of flat outline business icons covering analytics, teamwork, finance, growth, and project management.',
+                category: 'Technology',
+                isAI: false,
+                keywords: ['business icon','outline icon','vector icons','corporate','strategy','teamwork','analytics','finance','growth','management','startup','ui icon','web icon','minimalist','flat design','symbol','set','editable','communication','marketing']
+            }
+        };
+
+        const DEFAULT_QUEUE = [
+            {
+                id: 101,
+                filename: 'scrum-sprint-steps-infographic.eps',
+                title: 'Scrum Sprint Steps Agile Cycle 5 Stage Process Flow Infographic Vector',
+                description: '5-step Scrum sprint infographic showing Product Backlog, Sprint Plan, Daily Standup, Sprint Review, and Retro.',
+                category: 'Business',
+                keywords: ['scrum','sprint','agile','infographic','process flow','workflow','product backlog','sprint plan','daily standup','sprint review','retro','vector','business diagram','project management','5 steps'],
+                isAI: true
+            },
+            {
+                id: 102,
+                filename: 'modern-minimalist-resume-cv.eps',
+                title: 'Modern Minimalist Resume CV Template Clean Professional A4 Layout',
+                description: 'Editable modern resume template for corporate and creative job seekers.',
+                category: 'Graphic Resources',
+                keywords: ['resume','cv','curriculum vitae','template','modern','minimalist','a4','job application','career','professional','typography','corporate','editable vector'],
+                isAI: false
+            }
+        ];
+
+        const DEFAULT_TRACKER = [
+            { id: 201, date: '2026-12-14', title: 'Scrum Sprint Steps Infographic', status: 'Approved', downloads: 6, earnings: 4.95 },
+            { id: 202, date: '2026-12-15', title: 'Modern Minimalist Resume CV', status: 'Approved', downloads: 4, earnings: 3.60 },
+            { id: 203, date: '2026-12-16', title: 'Abstract 3D Geometric Wave', status: 'Approved', downloads: 9, earnings: 8.40 },
+            { id: 204, date: '2026-12-17', title: 'Business Strategy Icon Set', status: 'Approved', downloads: 5, earnings: 4.25 },
+            { id: 205, date: '2026-12-18', title: 'Islamic Geometric Ramadan Pattern', status: 'Approved', downloads: 7, earnings: 6.80 },
+            { id: 206, date: '2026-12-19', title: 'Agile Roadmap Timeline Vector', status: 'Pending', downloads: 0, earnings: 0.00 },
+            { id: 207, date: '2026-12-20', title: 'Corporate Pitch Deck Slide Template', status: 'Pending', downloads: 0, earnings: 0.00 }
+        ];
+
+        // --- App State ---
+        let activeTab = 'generator';
+        let genKeywords = [];
+        let editingQueueId = null;
+        let selectedQueueIds = new Set();
+        let queue = [];
+        let tracker = [];
+        let settings = { geminiKey: '', openrouterKey: '', monthlyGoal: 100 };
+
+        // --- Safe LocalStorage Helpers ---
+        function loadState() {
+            try {
+                const savedQueue = localStorage.getItem('csvnest_pro_queue');
+                queue = savedQueue ? JSON.parse(savedQueue) : [...DEFAULT_QUEUE];
+            } catch (e) { queue = [...DEFAULT_QUEUE]; }
+
+            try {
+                const savedTracker = localStorage.getItem('csvnest_pro_tracker');
+                tracker = savedTracker ? JSON.parse(savedTracker) : [...DEFAULT_TRACKER];
+            } catch (e) { tracker = [...DEFAULT_TRACKER]; }
+
+            try {
+                const savedSettings = localStorage.getItem('csvnest_pro_settings');
+                if (savedSettings) settings = { ...settings, ...JSON.parse(savedSettings) };
+            } catch (e) {}
+
+            if (localStorage.getItem('csvnest_pro_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function saveQueueStorage() {
+            try { localStorage.setItem('csvnest_pro_queue', JSON.stringify(queue)); } catch (e) {}
+        }
+
+        function saveTrackerStorage() {
+            try { localStorage.setItem('csvnest_pro_tracker', JSON.stringify(tracker)); } catch (e) {}
+        }
+
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            setupDropzone();
+            setupKeywordInput();
+            document.getElementById('tr-date').valueAsDate = new Date();
+            document.getElementById('set-gemini-key').value = settings.geminiKey || '';
+            document.getElementById('set-openrouter-key').value = settings.openrouterKey || '';
+            document.getElementById('set-monthly-goal').value = settings.monthlyGoal || 100;
+            switchTab('generator');
+            renderKeywords();
+            evaluateSEO();
+            renderQueue();
+            renderTracker();
+            lucide.createIcons();
+        });
+
+        // --- Toast Notifications (No alert/confirm) ---
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const styles = {
+                success: 'bg-slate-900 dark:bg-emerald-600 text-white',
+                info: 'bg-indigo-600 text-white',
+                error: 'bg-red-600 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2 ${styles[type] || styles.info}`;
+            el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        // --- Theme Toggle ---
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem('csvnest_pro_theme', isDark ? 'dark' : 'light');
+            lucide.createIcons();
+        }
+
+        // --- Tab Navigation ---
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const panel = document.getElementById(`tab-${tab}`);
+            if (panel) panel.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tab) {
+                    btn.className = 'nav-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                } else {
+                    btn.className = 'nav-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+                }
+            });
+
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tab) {
+                    btn.className = 'mob-nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400';
+                } else {
+                    btn.className = 'mob-nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-400';
+                }
+            });
+
+            if (tab === 'queue') renderQueue();
+            if (tab === 'tracker') renderTracker();
+            lucide.createIcons();
+        }
+
+        // --- Dropzone & Preview ---
+        function setupDropzone() {
+            const dz = document.getElementById('dropzone');
+            const input = document.getElementById('file-input');
+
+            ['dragenter', 'dragover'].forEach(evt => dz.addEventListener(evt, e => {
+                e.preventDefault();
+                dz.classList.add('dropzone-active');
+            }));
+            ['dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => {
+                e.preventDefault();
+                dz.classList.remove('dropzone-active');
+            }));
+
+            dz.addEventListener('drop', e => {
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleUploadedFile(e.dataTransfer.files[0]);
+                }
+            });
+            input.addEventListener('change', e => {
+                if (e.target.files && e.target.files[0]) {
+                    handleUploadedFile(e.target.files[0]);
+                }
+            });
+        }
+
+        function handleUploadedFile(file) {
+            document.getElementById('gen-filename').value = file.name;
+            document.getElementById('upload-status').textContent = file.name;
+            document.getElementById('preview-name').textContent = file.name;
+            document.getElementById('preview-size').textContent = (file.size / 1024).toFixed(1) + ' KB';
+            document.getElementById('preview-box').classList.remove('hidden');
+
+            const img = document.getElementById('preview-img');
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = e => { img.src = e.target.result; };
+                reader.readAsDataURL(file);
+            } else {
+                img.src = 'https://placehold.co/600x340/4f46e5/ffffff?text=VECTOR+FILE';
+            }
+            evaluateSEO();
+            showToast('File loaded: ' + file.name, 'info');
+        }
+
+        function clearPreview() {
+            document.getElementById('preview-box').classList.add('hidden');
+            document.getElementById('file-input').value = '';
+            document.getElementById('upload-status').textContent = 'No file';
+        }
+
+        // --- Presets ---
+        function applyPreset(key) {
+            const p = PRESETS[key];
+            if (!p) return;
+            document.getElementById('gen-filename').value = p.filename;
+            document.getElementById('gen-title').value = p.title;
+            document.getElementById('gen-desc').value = p.description;
+            document.getElementById('gen-category').value = p.category;
+            document.getElementById('gen-ai').checked = p.isAI;
+            genKeywords = [...p.keywords];
+            renderKeywords();
+            evaluateSEO();
+            showToast(`Applied "${key}" preset`, 'success');
+        }
+
+        function resetGeneratorForm() {
+            editingQueueId = null;
+            document.getElementById('gen-filename').value = '';
+            document.getElementById('gen-title').value = '';
+            document.getElementById('gen-desc').value = '';
+            document.getElementById('gen-ai').checked = false;
+            document.getElementById('save-asset-btn-text').textContent = 'Save to Queue';
+            genKeywords = [];
+            clearPreview();
+            renderKeywords();
+            evaluateSEO();
+        }
+
+        // --- Keyword Chips ---
+        function setupKeywordInput() {
+            document.getElementById('kw-input').addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    addKeywordsFromInput();
+                }
+            });
+        }
+
+        function addKeywordsFromInput() {
+            const input = document.getElementById('kw-input');
+            const raw = input.value.trim();
+            if (!raw) return;
+            const parts = raw.split(/[,;\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+            let added = 0;
+            parts.forEach(tag => {
+                if (genKeywords.length < 50 && !genKeywords.includes(tag)) {
+                    genKeywords.push(tag);
+                    added++;
+                }
+            });
+            input.value = '';
+            renderKeywords();
+            evaluateSEO();
+            if (added > 0) showToast(`Added ${added} keyword(s)`, 'info');
+        }
+
+        function removeKeyword(idx) {
+            genKeywords.splice(idx, 1);
+            renderKeywords();
+            evaluateSEO();
+        }
+
+        function deduplicateKeywords() {
+            const before = genKeywords.length;
+            genKeywords = Array.from(new Set(genKeywords.map(k => k.trim().toLowerCase())));
+            renderKeywords();
+            evaluateSEO();
+            showToast(`Removed ${before - genKeywords.length} duplicate(s)`, 'info');
+        }
+
+        function clearKeywords() {
+            genKeywords = [];
+            renderKeywords();
+            evaluateSEO();
+        }
+
+        function renderKeywords() {
+            const box = document.getElementById('kw-chips');
+            document.getElementById('kw-count-badge').textContent = `${genKeywords.length} / 50`;
+            if (!genKeywords.length) {
+                box.innerHTML = '<span class="text-xs text-slate-400 italic">No keywords added yet. Type tags above or select a quick preset.</span>';
+                return;
+            }
+            box.innerHTML = genKeywords.map((tag, i) => {
+                const isTM = TRADEMARKS.includes(tag.toLowerCase());
+                const cls = isTM
+                    ? 'bg-red-100 dark:bg-red-900/50 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
+                return `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium ${cls}">
+                        ${escapeHtml(tag)}
+                        <button onclick="removeKeyword(${i})" class="hover:text-red-500">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                    </span>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // --- SEO Score & Trademark Detector ---
+        function evaluateSEO() {
+            const fname = document.getElementById('gen-filename').value.trim();
+            const title = document.getElementById('gen-title').value.trim();
+            const desc = document.getElementById('gen-desc').value.trim();
+
+            document.getElementById('title-len').textContent = `${title.length} / 200`;
+
+            let score = 0;
+            if (fname.length > 3) score += 15;
+            if (title.length >= 20) score += 20;
+            if (title.length >= 45) score += 10;
+            if (desc.length >= 30) score += 15;
+            if (genKeywords.length >= 10) score += 20;
+            if (genKeywords.length >= 20) score += 20;
+            score = Math.min(100, score);
+
+            document.getElementById('seo-score-text').textContent = score + '%';
+            const bar = document.getElementById('seo-score-bar');
+            bar.style.width = score + '%';
+            bar.className = 'h-full rounded-full transition-all duration-300 ' +
+                (score >= 80 ? 'bg-emerald-500' : score >= 50 ? 'bg-amber-500' : 'bg-indigo-600');
+
+            const tip = document.getElementById('seo-score-tip');
+            tip.textContent = score >= 80
+                ? 'Excellent SEO! Ready for Adobe Stock, Shutterstock & Freepik.'
+                : 'Tip: Include filename, 45+ char title, description, and 20+ keywords.';
+
+            // Trademark detection across title, description, and keywords
+            const combinedText = `${title} ${desc} ${genKeywords.join(' ')}`.toLowerCase();
+            const foundTM = TRADEMARKS.filter(tm => {
+                const regex = new RegExp(`\\b${tm}\\b`, 'i');
+                return regex.test(combinedText);
+            });
+
+            const warnBox = document.getElementById('trademark-warning');
+            if (foundTM.length > 0) {
+                warnBox.classList.remove('hidden');
+                document.getElementById('trademark-list').textContent = foundTM.join(', ');
+            } else {
+                warnBox.classList.add('hidden');
+            }
+        }
+
+        // --- Queue Actions ---
+        function saveAssetToQueue() {
+            const filename = document.getElementById('gen-filename').value.trim();
+            const title = document.getElementById('gen-title').value.trim();
+            const description = document.getElementById('gen-desc').value.trim() || title;
+            const category = document.getElementById('gen-category').value;
+            const isAI = document.getElementById('gen-ai').checked;
+
+            if (!filename || !title) {
+                showToast('Please enter both Filename and Title', 'error');
+                return;
+            }
+
+            const asset = {
+                id: editingQueueId || Date.now(),
+                filename,
+                title,
+                description,
+                category,
+                keywords: [...genKeywords],
+                isAI
+            };
+
+            if (editingQueueId) {
+                const idx = queue.findIndex(q => q.id === editingQueueId);
+                if (idx !== -1) queue[idx] = asset;
+                editingQueueId = null;
+                document.getElementById('save-asset-btn-text').textContent = 'Save to Queue';
+                showToast('Asset updated in Queue!', 'success');
+            } else {
+                queue.unshift(asset);
+                showToast('Saved asset to Queue!', 'success');
+            }
+
+            saveQueueStorage();
+            renderQueue();
+        }
+
+        function renderQueue() {
+            document.getElementById('nav-queue-badge').textContent = queue.length;
+            document.getElementById('mob-queue-badge').textContent = queue.length;
+
+            const search = (document.getElementById('queue-search').value || '').toLowerCase();
+            const filterCat = document.getElementById('queue-filter-cat').value;
+
+            const filtered = queue.filter(item => {
+                const matchesCat = !filterCat || item.category === filterCat;
+                const matchesSearch = !search ||
+                    item.filename.toLowerCase().includes(search) ||
+                    item.title.toLowerCase().includes(search) ||
+                    item.keywords.some(k => k.toLowerCase().includes(search));
+                return matchesCat && matchesSearch;
+            });
+
+            const tbody = document.getElementById('queue-tbody');
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">No matching assets found in queue.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="py-3 px-4">
+                        <input type="checkbox" ${selectedQueueIds.has(item.id) ? 'checked' : ''} onchange="toggleQueueSelection(${item.id}, this.checked)" class="w-4 h-4 rounded text-indigo-600">
+                    </td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">${escapeHtml(item.filename)}</td>
+                    <td class="py-3 px-4 max-w-md">
+                        <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(item.title)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.category)}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">${item.keywords.length}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        ${item.isAI
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">AI</span>'
+                            : '<span class="text-xs text-slate-400">—</span>'}
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                        <button onclick="sendToTracker(${item.id})" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 text-[11px] font-semibold" title="Send to Adobe Stock Tracker">
+                            Send to Tracker
+                        </button>
+                        <button onclick="editQueueItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600" title="Edit">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteQueueItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Delete">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleQueueSelection(id, checked) {
+            if (checked) selectedQueueIds.add(id);
+            else selectedQueueIds.delete(id);
+        }
+
+        function toggleSelectAllQueue(checked) {
+            selectedQueueIds.clear();
+            if (checked) queue.forEach(item => selectedQueueIds.add(item.id));
+            renderQueue();
+        }
+
+        function bulkToggleAI() {
+            if (!selectedQueueIds.size) { showToast('Select at least one asset first', 'error'); return; }
+            queue.forEach(item => {
+                if (selectedQueueIds.has(item.id)) item.isAI = !item.isAI;
+            });
+            saveQueueStorage();
+            renderQueue();
+            showToast('Toggled AI flag for selected items', 'success');
+        }
+
+        function bulkDeleteQueue() {
+            if (!selectedQueueIds.size) { showToast('Select at least one asset first', 'error'); return; }
+            queue = queue.filter(item => !selectedQueueIds.has(item.id));
+            selectedQueueIds.clear();
+            document.getElementById('select-all-queue').checked = false;
+            saveQueueStorage();
+            renderQueue();
+            showToast('Deleted selected items', 'info');
+        }
+
+        function editQueueItem(id) {
+            const item = queue.find(q => q.id === id);
+            if (!item) return;
+            editingQueueId = id;
+            document.getElementById('gen-filename').value = item.filename;
+            document.getElementById('gen-title').value = item.title;
+            document.getElementById('gen-desc').value = item.description || '';
+            document.getElementById('gen-category').value = item.category;
+            document.getElementById('gen-ai').checked = !!item.isAI;
+            genKeywords = [...item.keywords];
+            document.getElementById('save-asset-btn-text').textContent = 'Update Queue Item';
+            renderKeywords();
+            evaluateSEO();
+            switchTab('generator');
+            showToast('Loaded asset into editor', 'info');
+        }
+
+        function deleteQueueItem(id) {
+            queue = queue.filter(q => q.id !== id);
+            selectedQueueIds.delete(id);
+            saveQueueStorage();
+            renderQueue();
+            showToast('Asset deleted', 'info');
+        }
+
+        function sendToTracker(id) {
+            const item = queue.find(q => q.id === id);
+            if (!item) return;
+            tracker.unshift({
+                id: Date.now(),
+                date: new Date().toISOString().slice(0, 10),
+                title: item.title,
+                status: 'Pending',
+                downloads: 0,
+                earnings: 0
+            });
+            saveTrackerStorage();
+            renderTracker();
+            showToast('Sent to Adobe Stock Tracker!', 'success');
+        }
+
+        // --- Real CSV Exports ---
+        function csvCell(val) {
+            return `"${String(val ?? '').replace(/"/g, '""')}"`;
+        }
+
+        function exportCSV(platform) {
+            if (!queue.length) {
+                showToast('Queue is empty! Save an asset first.', 'error');
+                return;
+            }
+            let csv = '';
+            if (platform === 'Adobe Stock') {
+                csv = 'Filename,Title,Keywords,Category,Releases\n' +
+                    queue.map(i => [csvCell(i.filename), csvCell(i.title), csvCell(i.keywords.join(', ')), csvCell(i.category), csvCell('')].join(',')).join('\n');
+            } else if (platform === 'Shutterstock') {
+                csv = 'Filename,Description,Keywords,Categories,Editorial,Mature content,Illustration\n' +
+                    queue.map(i => [csvCell(i.filename), csvCell(i.description || i.title), csvCell(i.keywords.join(',')), csvCell(i.category), csvCell('no'), csvCell('no'), csvCell('yes')].join(',')).join('\n');
+            } else if (platform === 'Freepik') {
+                csv = 'File name;Title;Keywords;Prompt;Model\n' +
+                    queue.map(i => [i.filename, i.title.replace(/;/g, ','), i.keywords.join(','), i.isAI ? i.description.replace(/;/g, ',') : '', i.isAI ? 'Generative AI' : ''].join(';')).join('\n');
+            } else if (platform === 'Dreamstime') {
+                csv = 'Filename,Image Name,Description,Category 1,Keywords\n' +
+                    queue.map(i => [csvCell(i.filename), csvCell(i.title), csvCell(i.description || i.title), csvCell(i.category), csvCell(i.keywords.join(', '))].join(',')).join('\n');
+            } else {
+                csv = 'Filename,Title,Description,Keywords\n' +
+                    queue.map(i => [csvCell(i.filename), csvCell(i.title), csvCell(i.description || i.title), csvCell(i.keywords.join(', '))].join(',')).join('\n');
+            }
+            downloadFile(csv, `csvnest_${platform.toLowerCase().replace(/\s+/g, '_')}.csv`);
+            showToast(`Exported ${queue.length} item(s) for ${platform}`, 'success');
+        }
+
+        function downloadFile(content, filename) {
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- Keyword Cleaner Tab ---
+        function parseCleanerTags() {
+            const raw = document.getElementById('cleaner-input').value;
+            return raw.split(/[,;\n]+/).map(t => t.trim()).filter(Boolean);
+        }
+
+        function updateCleanerStats() {
+            const tags = parseCleanerTags();
+            document.getElementById('cleaner-stats').textContent = `${tags.length} tag(s)`;
+        }
+
+        function cleanDeduplicate() {
+            const tags = parseCleanerTags();
+            const seen = new Set();
+            const unique = [];
+            tags.forEach(t => {
+                const lower = t.toLowerCase();
+                if (!seen.has(lower)) {
+                    seen.add(lower);
+                    unique.push(t);
+                }
+            });
+            document.getElementById('cleaner-input').value = unique.join(', ');
+            updateCleanerStats();
+            showToast(`Removed ${tags.length - unique.length} duplicate(s)`, 'success');
+        }
+
+        function cleanSort() {
+            const tags = parseCleanerTags().sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+            document.getElementById('cleaner-input').value = tags.join(', ');
+            updateCleanerStats();
+            showToast('Sorted keywords A–Z', 'info');
+        }
+
+        function cleanRemoveTrademarks() {
+            const tags = parseCleanerTags();
+            const clean = tags.filter(t => !TRADEMARKS.includes(t.toLowerCase()));
+            document.getElementById('cleaner-input').value = clean.join(', ');
+            updateCleanerStats();
+            showToast(`Removed ${tags.length - clean.length} trademark(s)`, 'success');
+        }
+
+        function copyCleanedTags() {
+            const text = document.getElementById('cleaner-input').value.trim();
+            if (!text) { showToast('Nothing to copy', 'error'); return; }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Clean tags copied to clipboard!', 'success');
+            } catch (e) {
+                showToast('Copy failed', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // --- Adobe Stock Tracker Tab ---
+        function addTrackerEntry() {
+            const title = document.getElementById('tr-title').value.trim();
+            const date = document.getElementById('tr-date').value || new Date().toISOString().slice(0, 10);
+            const status = document.getElementById('tr-status').value;
+            const earnings = parseFloat(document.getElementById('tr-earnings').value) || 0;
+            const downloads = parseInt(document.getElementById('tr-downloads').value, 10) || 0;
+
+            if (!title) {
+                showToast('Please enter an Asset Title', 'error');
+                return;
+            }
+
+            tracker.unshift({ id: Date.now(), date, title, status, downloads, earnings });
+            saveTrackerStorage();
+            document.getElementById('tr-title').value = '';
+            document.getElementById('tr-earnings').value = '';
+            document.getElementById('tr-downloads').value = '';
+            renderTracker();
+            showToast('Entry added to Adobe Stock Tracker!', 'success');
+        }
+
+        function deleteTrackerEntry(id) {
+            tracker = tracker.filter(t => t.id !== id);
+            saveTrackerStorage();
+            renderTracker();
+            showToast('Entry removed', 'info');
+        }
+
+        function renderTracker() {
+            const totalEarnings = tracker.reduce((s, t) => s + (Number(t.earnings) || 0), 0);
+            const totalDownloads = tracker.reduce((s, t) => s + (Number(t.downloads) || 0), 0);
+            const pendingCount = tracker.filter(t => t.status === 'Pending').length;
+            const goal = Number(settings.monthlyGoal) || 100;
+            const goalPct = Math.min(100, Math.round((totalEarnings / goal) * 100));
+
+            document.getElementById('kpi-earnings').textContent = '$' + totalEarnings.toFixed(2);
+            document.getElementById('kpi-downloads').textContent = totalDownloads;
+            document.getElementById('kpi-pending').textContent = pendingCount;
+            document.getElementById('kpi-goal-pct').textContent = goalPct + '%';
+            document.getElementById('kpi-goal-bar').style.width = goalPct + '%';
+            document.getElementById('kpi-goal-text').textContent = `$${totalEarnings.toFixed(2)} / $${goal.toFixed(2)}`;
+            document.getElementById('tracker-count').textContent = `${tracker.length} entries`;
+
+            // Render SVG Bar Chart (last 7 entries reversed for chronological view)
+            const chartData = tracker.slice(0, 7).reverse();
+            const maxVal = Math.max(5, ...chartData.map(d => Number(d.earnings) || 0));
+            const svgW = 560, svgH = 200, padB = 30, padT = 20;
+            const barW = 46;
+            const gap = (svgW - chartData.length * barW) / (chartData.length + 1);
+
+            const bars = chartData.map((d, i) => {
+                const val = Number(d.earnings) || 0;
+                const h = Math.max(4, ((svgH - padB - padT) * val) / maxVal);
+                const x = gap + i * (barW + gap);
+                const y = svgH - padB - h;
+                const label = (d.date || '').slice(5);
+                return `
+                    <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="8" fill="#6366f1"></rect>
+                    <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">$${val.toFixed(2)}</text>
+                    <text x="${x + barW / 2}" y="${svgH - 10}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(label)}</text>
+                `;
+            }).join('');
+
+            document.getElementById('tracker-chart-container').innerHTML = `
+                <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto text-slate-700 dark:text-slate-200">
+                    ${bars || '<text x="280" y="100" text-anchor="middle" font-size="13" fill="#94a3b8">No earnings data yet</text>'}
+                </svg>
+            `;
+
+            // Render Table
+            const statusClasses = {
+                Approved: 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300',
+                Pending: 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300',
+                Rejected: 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300'
+            };
+
+            const tbody = document.getElementById('tracker-tbody');
+            if (!tracker.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">No tracker entries yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = tracker.map(t => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t.date)}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-900 dark:text-white">${escapeHtml(t.title)}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusClasses[t.status] || statusClasses.Pending}">${escapeHtml(t.status)}</span>
+                    </td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-700 dark:text-slate-300">${t.downloads}</td>
+                    <td class="py-3 px-4 text-xs font-bold text-emerald-600 dark:text-emerald-400">$${Number(t.earnings).toFixed(2)}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="deleteTrackerEntry(${t.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Delete">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function exportTrackerCSV() {
+            if (!tracker.length) { showToast('No tracker data to export', 'error'); return; }
+            const csv = 'Date,Asset Title,Status,Downloads,Earnings\n' +
+                tracker.map(t => [csvCell(t.date), csvCell(t.title), csvCell(t.status), t.downloads, Number(t.earnings).toFixed(2)].join(',')).join('\n');
+            downloadFile(csv, 'adobe_stock_tracker.csv');
+            showToast('Tracker CSV exported!', 'success');
+        }
+
+        // --- Settings Tab ---
+        function saveSettings() {
+            settings.geminiKey = document.getElementById('set-gemini-key').value.trim();
+            settings.openrouterKey = document.getElementById('set-openrouter-key').value.trim();
+            settings.monthlyGoal = parseFloat(document.getElementById('set-monthly-goal').value) || 100;
+            try { localStorage.setItem('csvnest_pro_settings', JSON.stringify(settings)); } catch (e) {}
+            renderTracker();
+            showToast('Settings saved locally!', 'success');
+        }
+
+        function resetDemoData() {
+            queue = [...DEFAULT_QUEUE];
+            tracker = [...DEFAULT_TRACKER];
+            selectedQueueIds.clear();
+            saveQueueStorage();
+            saveTrackerStorage();
+            renderQueue();
+            renderTracker();
+            showToast('Demo data restored!', 'info');
+        }
+
+        // --- Utility ---
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSVNest Pro — Microstock Metadata & CSV Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        /* Dropzone pulse */
+        .dropzone-active {
+            border-color: #4f46e5 !important;
+            background-color: rgba(79, 70, 229, 0.08) !important;
+        }
+        /* Smooth transitions */
+        .tab-content { animation: fadeIn 0.2s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('generator')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center shadow-sm shadow-indigo-500/20 text-white">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                </div>
+                <div class="flex flex-col leading-none">
+                    <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">CSV<span class="text-indigo-600 dark:text-indigo-400">Nest</span></span>
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Pro Studio</span>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/70 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                <button onclick="switchTab('generator')" id="nav-generator" class="nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    Metadata Generator
+                </button>
+                <button onclick="switchTab('formatter')" id="nav-formatter" class="nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                    CSV Formatter
+                </button>
+                <button onclick="switchTab('queue')" id="nav-queue" class="nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    Saved Queue
+                    <span id="queue-badge" class="ml-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">0</span>
+                </button>
+            </nav>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleTheme()" id="theme-toggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" title="Toggle Dark/Light Mode">
+                    <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+                <button onclick="exportCSV()" class="hidden sm:flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Export CSV
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Bottom Nav Bar inside header -->
+        <div class="md:hidden border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around bg-white dark:bg-slate-900">
+            <button onclick="switchTab('generator')" class="mob-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30" data-tab="generator">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generator
+            </button>
+            <button onclick="switchTab('formatter')" class="mob-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400" data-tab="formatter">
+                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Formatter
+            </button>
+            <button onclick="switchTab('queue')" class="mob-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400" data-tab="queue">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i> Queue
+                <span id="mob-queue-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- HERO / PLATFORM SELECTOR -->
+        <section id="hero-section" class="mb-6">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 text-indigo-700 dark:text-indigo-300 text-xs font-semibold mb-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Ready for 2026 Microstock Guidelines
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        Microstock Metadata & CSV Generator
+                    </h1>
+                    <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+                        Generate SEO-optimized titles, descriptions, and up to 50 high-converting keywords for your vectors, photos, and AI assets in seconds.
+                    </p>
+                </div>
+
+                <!-- Platform Selector Pills -->
+                <div class="flex flex-wrap items-center gap-2" id="platform-selector">
+                    <button onclick="selectPlatform('Adobe Stock')" data-platform="Adobe Stock" class="platform-pill px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-600/20">
+                        Adobe Stock
+                    </button>
+                    <button onclick="selectPlatform('Shutterstock')" data-platform="Shutterstock" class="platform-pill px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400">
+                        Shutterstock
+                    </button>
+                    <button onclick="selectPlatform('Freepik')" data-platform="Freepik" class="platform-pill px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400">
+                        Freepik
+                    </button>
+                    <button onclick="selectPlatform('Dreamstime')" data-platform="Dreamstime" class="platform-pill px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400">
+                        Dreamstime
+                    </button>
+                    <button onclick="selectPlatform('Vecteezy')" data-platform="Vecteezy" class="platform-pill px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400">
+                        Vecteezy
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: METADATA GENERATOR -->
+        <div id="tab-generator" class="tab-content space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- LEFT COLUMN: Asset Upload & Preview Panel -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="image-plus" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                                Asset Upload & Preview
+                            </h2>
+                            <span id="uploaded-count" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 files selected</span>
+                        </div>
+
+                        <!-- Dropzone -->
+                        <div id="dropzone" class="relative border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center cursor-pointer hover:border-indigo-500 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-all">
+                            <input type="file" id="file-input" multiple accept="image/*,.svg,.eps" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                            <div class="flex flex-col items-center pointer-events-none">
+                                <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
+                                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                                    Drag & drop images or vectors here
+                                </p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Supports JPG, PNG, WebP, SVG (Auto-extracts filename)
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Main Preview Card -->
+                        <div id="active-preview-wrapper" class="mt-4 hidden">
+                            <div class="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 aspect-video flex items-center justify-center">
+                                <img id="active-preview-img" src="" alt="Preview" class="max-h-full max-w-full object-contain">
+                                <button onclick="clearCurrentPreview()" class="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/70 hover:bg-red-600 text-white transition-colors" title="Remove Preview">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                                <span id="active-preview-name" class="font-medium truncate max-w-[70%]"></span>
+                                <span id="active-preview-size" class="shrink-0"></span>
+                            </div>
+                        </div>
+
+                        <!-- Uploaded Thumbnails Strip -->
+                        <div id="thumbnail-strip" class="mt-4 grid grid-cols-4 gap-2 hidden"></div>
+                    </div>
+
+                    <!-- Quick Presets Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                            <i data-lucide="zap" class="w-4 h-4 text-emerald-500"></i>
+                            Quick Metadata Presets
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Click a preset to instantly populate SEO-ready title, description & keywords:</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button onclick="applyPreset('infographic')" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 transition-all text-left">
+                                <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Infographic Vector</div>
+                                    <div class="text-[10px] text-slate-500">Scrum / Process Flow</div>
+                                </div>
+                            </button>
+
+                            <button onclick="applyPreset('resume')" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 transition-all text-left">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Resume Template</div>
+                                    <div class="text-[10px] text-slate-500">Modern CV Layout</div>
+                                </div>
+                            </button>
+
+                            <button onclick="applyPreset('illustration3d')" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 transition-all text-left">
+                                <div class="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="box" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">3D Illustration</div>
+                                    <div class="text-[10px] text-slate-500">Render / Abstract</div>
+                                </div>
+                            </button>
+
+                            <button onclick="applyPreset('islamic')" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 transition-all text-left">
+                                <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="moon-star" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Islamic Art</div>
+                                    <div class="text-[10px] text-slate-500">Geometric / Cartoon</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: Metadata Editor Form -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                            <div class="flex items-center gap-2">
+                                <h2 class="font-bold text-base text-slate-900 dark:text-white">Metadata Editor</h2>
+                                <span id="active-platform-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">Adobe Stock</span>
+                            </div>
+                            <button onclick="resetForm()" class="text-xs font-medium text-slate-500 hover:text-red-500 flex items-center gap-1 transition-colors">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Form
+                            </button>
+                        </div>
+
+                        <!-- Filename -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                Filename <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="text" id="input-filename" placeholder="e.g., scrum-sprint-infographic.eps" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                    SEO Title <span class="text-red-500">*</span>
+                                </label>
+                                <div class="flex items-center gap-3">
+                                    <button onclick="autoGenerateMetadata()" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 transition-colors">
+                                        <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Auto-Generate
+                                    </button>
+                                    <span id="title-counter" class="text-[11px] font-medium text-slate-400">0 / 200</span>
+                                </div>
+                            </div>
+                            <input type="text" id="input-title" maxlength="200" oninput="updateTitleCounter()" placeholder="Enter descriptive, keyword-rich title (50–120 chars recommended)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all">
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                    Description <span class="text-slate-400 font-normal">(Shutterstock / Freepik / Dreamstime)</span>
+                                </label>
+                                <span id="desc-counter" class="text-[11px] font-medium text-slate-400">0 chars</span>
+                            </div>
+                            <textarea id="input-description" rows="2" oninput="document.getElementById('desc-counter').textContent = this.value.length + ' chars'" placeholder="Write a concise summary describing the asset's use case and visual style..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all resize-none"></textarea>
+                        </div>
+
+                        <!-- Categories -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Category 1</label>
+                                <select id="input-cat1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500">
+                                    <option value="Business">Business / Finance</option>
+                                    <option value="Technology">Technology / Science</option>
+                                    <option value="Graphic Resources">Graphic Resources</option>
+                                    <option value="Education">Education</option>
+                                    <option value="Abstract">Abstract / Backgrounds</option>
+                                    <option value="Lifestyle">Lifestyle / People</option>
+                                    <option value="Culture and Religion">Culture and Religion</option>
+                                    <option value="Illustrations">Illustrations / Clip Art</option>
+                                    <option value="Architecture">Architecture</option>
+                                    <option value="Nature">Nature</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Category 2 (Optional)</label>
+                                <select id="input-cat2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500">
+                                    <option value="">-- None --</option>
+                                    <option value="Technology">Technology / Science</option>
+                                    <option value="Business">Business / Finance</option>
+                                    <option value="Graphic Resources">Graphic Resources</option>
+                                    <option value="Education">Education</option>
+                                    <option value="Abstract">Abstract / Backgrounds</option>
+                                    <option value="Culture and Religion">Culture and Religion</option>
+                                    <option value="Signs/Symbols">Signs / Symbols</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Keywords / Tags Manager -->
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                    Keywords / Tags
+                                    <span id="keyword-counter" class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">0 / 50</span>
+                                </label>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="copyAllKeywords()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                                        <i data-lucide="copy" class="w-3 h-3"></i> Copy All
+                                    </button>
+                                    <span class="text-slate-300 dark:text-slate-700">|</span>
+                                    <button onclick="removeDuplicateKeywords()" class="text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600">
+                                        Remove Dupes
+                                    </button>
+                                    <span class="text-slate-300 dark:text-slate-700">|</span>
+                                    <button onclick="clearKeywords()" class="text-[11px] font-medium text-slate-500 hover:text-red-500">
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Input for adding tags -->
+                            <div class="flex gap-2 mb-2.5">
+                                <input type="text" id="keyword-input" placeholder="Type keywords separated by comma or press Enter..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500">
+                                <button onclick="addKeywordsFromInput()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-indigo-600 text-white text-xs font-semibold transition-colors">
+                                    Add
+                                </button>
+                            </div>
+
+                            <!-- Chips Container -->
+                            <div id="keywords-container" class="min-h-[100px] max-h-[200px] overflow-y-auto p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap gap-1.5 content-start">
+                                <span id="keywords-empty" class="text-xs text-slate-400 italic">No keywords added yet. Paste comma-separated tags above or click a preset.</span>
+                            </div>
+                        </div>
+
+                        <!-- Compliance Toggles -->
+                        <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                <input type="checkbox" id="input-ai" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-500"></i>
+                                    Created using Generative AI
+                                </span>
+                            </label>
+
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                <input type="checkbox" id="input-illustration" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                <span class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                                    Illustration / Vector
+                                </span>
+                            </label>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                            <button onclick="addToQueue()" id="add-queue-btn" class="flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition-all">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span id="add-queue-btn-text">Add to CSV Queue</span>
+                            </button>
+                            <button onclick="exportCSV()" class="flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-md shadow-emerald-600/20 transition-all">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Download CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inline Queue Preview Panel -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                            Active Export Queue
+                        </h3>
+                        <span id="inline-queue-count" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0 items</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearQueue()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+                            Clear Queue
+                        </button>
+                        <button onclick="exportCSV()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export <span id="export-platform-label">Adobe Stock</span> CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                <th class="py-3 px-4 font-semibold">Asset</th>
+                                <th class="py-3 px-4 font-semibold">Filename</th>
+                                <th class="py-3 px-4 font-semibold">Title</th>
+                                <th class="py-3 px-4 font-semibold">Keywords</th>
+                                <th class="py-3 px-4 font-semibold">AI</th>
+                                <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inline-queue-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                            <!-- Filled dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: CSV FORMATTER / CONVERTER -->
+        <div id="tab-formatter" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="arrow-left-right" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                            CSV Formatter & Platform Converter
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Paste raw CSV data or upload a .csv file to preview and convert column headers between Adobe Stock, Shutterstock, and Freepik.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload .CSV
+                            <input type="file" id="csv-upload-input" accept=".csv" class="hidden" onchange="handleCSVUpload(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Paste CSV Content</label>
+                    <textarea id="csv-raw-input" rows="6" placeholder="Filename,Title,Keywords,Category&#10;scrum-steps.eps,&quot;Scrum Sprint Steps Infographic&quot;,&quot;scrum,sprint,agile,infographic&quot;,Business" class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="parseAndPreviewCSV()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> Preview Table
+                    </button>
+                    <span class="text-xs text-slate-400">Convert & Download as:</span>
+                    <button onclick="convertCSVFormat('Adobe Stock')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-xs font-semibold transition-colors">
+                        Adobe Stock CSV
+                    </button>
+                    <button onclick="convertCSVFormat('Shutterstock')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-xs font-semibold transition-colors">
+                        Shutterstock CSV
+                    </button>
+                    <button onclick="convertCSVFormat('Freepik')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-xs font-semibold transition-colors">
+                        Freepik CSV
+                    </button>
+                </div>
+
+                <!-- Preview Table -->
+                <div id="formatter-preview-wrapper" class="hidden pt-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Parsed CSV Preview</h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                        <table id="formatter-preview-table" class="w-full text-left border-collapse text-xs"></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: SAVED QUEUE (FULL VIEW) -->
+        <div id="tab-queue" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Saved Asset Queue</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">All queued metadata items ready for bulk CSV export.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearQueue()" class="px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-semibold transition-colors">
+                            Clear All
+                        </button>
+                        <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="download" class="w-4 h-4"></i> Export Selected Platform CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                <th class="py-3 px-4 font-semibold">Asset</th>
+                                <th class="py-3 px-4 font-semibold">Filename</th>
+                                <th class="py-3 px-4 font-semibold">Title & Description</th>
+                                <th class="py-3 px-4 font-semibold">Platform</th>
+                                <th class="py-3 px-4 font-semibold">Keywords</th>
+                                <th class="py-3 px-4 font-semibold">AI</th>
+                                <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="full-queue-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                            <!-- Filled dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p>© 2026 <span class="font-semibold text-slate-700 dark:text-slate-200">CSVNest Pro</span> — Built for Adobe Stock, Shutterstock, Freepik & Dreamstime contributors.</p>
+            <p>100% Client-Side • Zero Uploads to Server • Instant CSV Export</p>
+        </div>
+    </footer>
+
+    <!-- Application JavaScript -->
+    <script>
+        // --- State ---
+        let currentPlatform = 'Adobe Stock';
+        let keywords = [];
+        let uploadedAssets = [];
+        let activeThumbnail = '';
+        let editingQueueId = null;
+
+        // Default demo item in queue so user sees how it works immediately
+        let queue = [
+            {
+                id: Date.now() - 1000,
+                thumbnail: '',
+                filename: 'scrum-sprint-steps-infographic.eps',
+                title: 'Scrum Sprint Steps Agile Sprint Cycle Process Infographic Vector',
+                description: 'A professional 5-step horizontal Scrum sprint process infographic vector showing Product Backlog, Sprint Plan, Daily Standup, Sprint Review, and Sprint Retro.',
+                category1: 'Business',
+                category2: 'Technology',
+                keywords: ['scrum','sprint','agile','sprint cycle','scrum steps','project management','infographic','process flow','workflow','agile methodology','software development','product backlog','sprint plan','daily standup','sprint review','sprint retro','5 steps','roadmap','business diagram','vector infographic'],
+                platform: 'Adobe Stock',
+                isAI: true,
+                isIllustration: true
+            }
+        ];
+
+        // Preset Templates
+        const presets = {
+            infographic: {
+                filename: 'agile-scrum-infographic-vector.eps',
+                title: 'Scrum Sprint Steps Agile Sprint Cycle Process Infographic Vector',
+                description: 'A clean 5-step horizontal Scrum sprint process infographic vector showing Product Backlog, Sprint Plan, Daily Standup, Sprint Review, and Sprint Retro with modern icons and feedback loop arrow.',
+                cat1: 'Business',
+                cat2: 'Technology',
+                isAI: false,
+                keywords: ['scrum','sprint','agile','sprint cycle','scrum steps','project management','infographic','process flow','workflow','agile methodology','software development','product backlog','sprint plan','daily standup','sprint review','sprint retro','retrospective','5 steps','5 stages','roadmap','timeline','business diagram','project planning','team collaboration','scrum master','task management','kanban','vector infographic','flow chart','step by step','corporate workflow','modern infographic','business icons','continuous improvement','agile framework']
+            },
+            resume: {
+                filename: 'modern-minimalist-resume-template.eps',
+                title: 'Modern Minimalist Resume CV Template Clean Professional Layout',
+                description: 'Clean and modern A4 resume and curriculum vitae template design with organized sections for work experience, education, skills, and contact details. Ideal for corporate and creative job seekers.',
+                cat1: 'Graphic Resources',
+                cat2: 'Business',
+                isAI: false,
+                keywords: ['resume','cv','curriculum vitae','resume template','modern resume','minimalist cv','job application','professional layout','print template','a4 resume','career','employment','hiring','clean design','typography','business template','corporate cv','executive resume','creative resume','applicant','portfolio','graphic design','editable template','vector resume','human resources','interview','cover letter','simple resume','layout design','modern cv']
+            },
+            illustration3d: {
+                filename: 'abstract-3d-geometric-background.jpg',
+                title: 'Abstract 3D Geometric Shapes Modern Minimalist Render Background',
+                description: 'Smooth 3D rendered abstract geometric composition featuring floating glossy spheres, soft pastel lighting, and futuristic minimalist depth. Great for web banners and presentations.',
+                cat1: 'Abstract',
+                cat2: 'Graphic Resources',
+                isAI: true,
+                keywords: ['3d','3d render','abstract','geometric','background','minimalist','modern','futuristic','shapes','sphere','glossy','pastel','gradient','lighting','depth','digital art','illustration','render','banner','presentation','wallpaper','clean','contemporary','texture','dynamic','composition','creative','design','graphic','studio lighting','soft shadow']
+            },
+            islamic: {
+                filename: 'islamic-geometric-ramadan-art.eps',
+                title: 'Islamic Geometric Pattern Lantern Greeting Card Background Vector',
+                description: 'Elegant Islamic geometric art background featuring decorative crescent moon, glowing lantern, and symmetrical arabesque patterns suitable for Ramadan Kareem and Eid Mubarak designs.',
+                cat1: 'Culture and Religion',
+                cat2: 'Graphic Resources',
+                isAI: false,
+                keywords: ['islamic','islamic art','geometric pattern','ramadan','ramadan kareem','eid','eid mubarak','arabesque','lantern','crescent moon','mosque','greeting card','muslim','culture','religion','ornament','decorative','mandala','gold','symmetry','traditional','spiritual','celebration','festival','invitation','background','vector','luxury','pattern','holy month']
+            }
+        };
+
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadQueueFromStorage();
+            setupDropzone();
+            setupKeywordInput();
+            renderQueueTables();
+        });
+
+        // --- Theme Toggle ---
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('csvnest_theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('csvnest_theme', 'dark');
+            }
+            lucide.createIcons();
+        }
+        if (localStorage.getItem('csvnest_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+
+        // --- Toast Notifications (No alert!) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 dark:bg-emerald-600 text-white',
+                info: 'bg-indigo-600 text-white',
+                error: 'bg-red-600 text-white'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                info: 'info',
+                error: 'alert-circle'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- Navigation Tabs ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Desktop nav styling
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.className = 'nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = 'nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+            }
+
+            // Mobile nav styling
+            document.querySelectorAll('.mob-tab').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'mob-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30';
+                } else {
+                    btn.className = 'mob-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400';
+                }
+            });
+
+            renderQueueTables();
+            lucide.createIcons();
+        }
+
+        // --- Platform Selection ---
+        function selectPlatform(platform) {
+            currentPlatform = platform;
+            document.querySelectorAll('.platform-pill').forEach(btn => {
+                if (btn.dataset.platform === platform) {
+                    btn.className = 'platform-pill px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-600/20';
+                } else {
+                    btn.className = 'platform-pill px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400';
+                }
+            });
+            document.getElementById('active-platform-badge').textContent = platform;
+            document.getElementById('export-platform-label').textContent = platform;
+            showToast(`Switched format to ${platform}`, 'info');
+        }
+
+        // --- Drag & Drop Asset Uploader ---
+        function setupDropzone() {
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('file-input');
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add('dropzone-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove('dropzone-active');
+                });
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                handleFiles(e.dataTransfer.files);
+            });
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+        }
+
+        function handleFiles(fileList) {
+            const files = Array.from(fileList);
+            if (!files.length) return;
+
+            files.forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const asset = {
+                        name: file.name,
+                        size: formatBytes(file.size),
+                        dataUrl: file.type.startsWith('image/') ? e.target.result : ''
+                    };
+                    uploadedAssets.push(asset);
+                    if (idx === 0) {
+                        setActivePreview(asset);
+                    }
+                    renderThumbnailStrip();
+                };
+                if (file.type.startsWith('image/')) {
+                    reader.readAsDataURL(file);
+                } else {
+                    const asset = { name: file.name, size: formatBytes(file.size), dataUrl: '' };
+                    uploadedAssets.push(asset);
+                    if (idx === 0) setActivePreview(asset);
+                    renderThumbnailStrip();
+                }
+            });
+            showToast(`${files.length} file(s) loaded`, 'success');
+        }
+
+        function setActivePreview(asset) {
+            activeThumbnail = asset.dataUrl;
+            document.getElementById('input-filename').value = asset.name;
+            const wrapper = document.getElementById('active-preview-wrapper');
+            const img = document.getElementById('active-preview-img');
+            wrapper.classList.remove('hidden');
+            if (asset.dataUrl) {
+                img.src = asset.dataUrl;
+                img.classList.remove('hidden');
+            } else {
+                img.src = 'https://placehold.co/600x340/4f46e5/ffffff?text=VECTOR+ASSET';
+            }
+            document.getElementById('active-preview-name').textContent = asset.name;
+            document.getElementById('active-preview-size').textContent = asset.size;
+        }
+
+        function renderThumbnailStrip() {
+            const strip = document.getElementById('thumbnail-strip');
+            document.getElementById('uploaded-count').textContent = `${uploadedAssets.length} file${uploadedAssets.length !== 1 ? 's' : ''} selected`;
+            if (uploadedAssets.length <= 1) {
+                strip.classList.add('hidden');
+                return;
+            }
+            strip.classList.remove('hidden');
+            strip.innerHTML = uploadedAssets.map((a, i) => `
+                <button onclick="setActivePreview(uploadedAssets[${i}])" class="relative rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 aspect-square bg-slate-100 dark:bg-slate-800 hover:border-indigo-500 transition-all">
+                    <img src="${a.dataUrl || 'https://placehold.co/150x150/4f46e5/ffffff?text=EPS'}" class="w-full h-full object-cover" alt="${a.name}">
+                </button>
+            `).join('');
+        }
+
+        function clearCurrentPreview() {
+            activeThumbnail = '';
+            document.getElementById('active-preview-wrapper').classList.add('hidden');
+            document.getElementById('file-input').value = '';
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        // --- Presets & Auto-Generate ---
+        function applyPreset(key) {
+            const p = presets[key];
+            if (!p) return;
+            if (!document.getElementById('input-filename').value) {
+                document.getElementById('input-filename').value = p.filename;
+            }
+            document.getElementById('input-title').value = p.title;
+            document.getElementById('input-description').value = p.description;
+            document.getElementById('input-cat1').value = p.cat1;
+            document.getElementById('input-cat2').value = p.cat2;
+            document.getElementById('input-ai').checked = p.isAI;
+            keywords = [...p.keywords];
+            updateTitleCounter();
+            document.getElementById('desc-counter').textContent = p.description.length + ' chars';
+            renderKeywords();
+            showToast(`Applied "${key}" preset`, 'success');
+        }
+
+        function autoGenerateMetadata() {
+            const fname = document.getElementById('input-filename').value.trim();
+            if (!fname) {
+                applyPreset('infographic');
+                return;
+            }
+            // Extract clean words from filename
+            const clean = fname.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
+            const titleCased = clean.replace(/\b\w/g, c => c.toUpperCase());
+            const generatedTitle = `${titleCased} Professional Clean Vector Illustration Design`;
+            const generatedDesc = `High-quality ${clean.toLowerCase()} illustration designed with modern aesthetics, clean layout, and commercial-ready formatting for business, web, and print projects.`;
+
+            document.getElementById('input-title').value = generatedTitle.slice(0, 200);
+            document.getElementById('input-description').value = generatedDesc;
+            updateTitleCounter();
+            document.getElementById('desc-counter').textContent = generatedDesc.length + ' chars';
+
+            const baseWords = clean.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+            const commonTags = ['vector','illustration','design','modern','clean','professional','template','layout','graphic','creative','commercial','background','isolated','minimalist','concept','business','banner','element','digital','art','icon','ui','web','print','editable'];
+            keywords = Array.from(new Set([...baseWords, ...commonTags])).slice(0, 50);
+            renderKeywords();
+            showToast('Metadata auto-generated from filename!', 'success');
+        }
+
+        function updateTitleCounter() {
+            const len = document.getElementById('input-title').value.length;
+            const counter = document.getElementById('title-counter');
+            counter.textContent = `${len} / 200`;
+            counter.className = len > 180 ? 'text-[11px] font-bold text-amber-500' : 'text-[11px] font-medium text-slate-400';
+        }
+
+        // --- Keywords Manager ---
+        function setupKeywordInput() {
+            const input = document.getElementById('keyword-input');
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    addKeywordsFromInput();
+                }
+            });
+        }
+
+        function addKeywordsFromInput() {
+            const input = document.getElementById('keyword-input');
+            const raw = input.value.trim();
+            if (!raw) return;
+            const newTags = raw.split(/[,;\n]+/).map(t => t.trim().toLowerCase()).filter(t => t.length > 0);
+            let added = 0;
+            newTags.forEach(tag => {
+                if (keywords.length < 50 && !keywords.includes(tag)) {
+                    keywords.push(tag);
+                    added++;
+                }
+            });
+            input.value = '';
+            renderKeywords();
+            if (added > 0) showToast(`Added ${added} keyword(s)`, 'info');
+        }
+
+        function removeKeyword(index) {
+            keywords.splice(index, 1);
+            renderKeywords();
+        }
+
+        function removeDuplicateKeywords() {
+            const before = keywords.length;
+            keywords = Array.from(new Set(keywords.map(k => k.toLowerCase().trim())));
+            renderKeywords();
+            showToast(`Removed ${before - keywords.length} duplicate(s)`, 'info');
+        }
+
+        function clearKeywords() {
+            keywords = [];
+            renderKeywords();
+            showToast('Keywords cleared', 'info');
+        }
+
+        function copyAllKeywords() {
+            if (!keywords.length) {
+                showToast('No keywords to copy', 'error');
+                return;
+            }
+            const text = keywords.join(', ');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('All keywords copied to clipboard!', 'success');
+            } catch (e) {
+                showToast('Copy failed', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function renderKeywords() {
+            const container = document.getElementById('keywords-container');
+            const counter = document.getElementById('keyword-counter');
+            counter.textContent = `${keywords.length} / 50`;
+
+            if (keywords.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400 italic">No keywords added yet. Paste comma-separated tags above or click a preset.</span>`;
+                return;
+            }
+            container.innerHTML = keywords.map((tag, idx) => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm">
+                    ${escapeHtml(tag)}
+                    <button onclick="removeKeyword(${idx})" class="text-slate-400 hover:text-red-500 transition-colors">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </span>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // --- Queue Management ---
+        function addToQueue() {
+            const filename = document.getElementById('input-filename').value.trim();
+            const title = document.getElementById('input-title').value.trim();
+            const description = document.getElementById('input-description').value.trim() || title;
+            const category1 = document.getElementById('input-cat1').value;
+            const category2 = document.getElementById('input-cat2').value;
+            const isAI = document.getElementById('input-ai').checked;
+            const isIllustration = document.getElementById('input-illustration').checked;
+
+            if (!filename || !title) {
+                showToast('Please enter both Filename and Title', 'error');
+                return;
+            }
+
+            const item = {
+                id: editingQueueId || Date.now(),
+                thumbnail: activeThumbnail,
+                filename,
+                title,
+                description,
+                category1,
+                category2,
+                keywords: [...keywords],
+                platform: currentPlatform,
+                isAI,
+                isIllustration
+            };
+
+            if (editingQueueId) {
+                const idx = queue.findIndex(q => q.id === editingQueueId);
+                if (idx !== -1) queue[idx] = item;
+                editingQueueId = null;
+                document.getElementById('add-queue-btn-text').textContent = 'Add to CSV Queue';
+                showToast('Queue item updated!', 'success');
+            } else {
+                queue.unshift(item);
+                showToast('Added to CSV Queue!', 'success');
+            }
+
+            saveQueueToStorage();
+            renderQueueTables();
+        }
+
+        function editQueueItem(id) {
+            const item = queue.find(q => q.id === id);
+            if (!item) return;
+            editingQueueId = id;
+            document.getElementById('input-filename').value = item.filename;
+            document.getElementById('input-title').value = item.title;
+            document.getElementById('input-description').value = item.description;
+            document.getElementById('input-cat1').value = item.category1;
+            document.getElementById('input-cat2').value = item.category2 || '';
+            document.getElementById('input-ai').checked = !!item.isAI;
+            document.getElementById('input-illustration').checked = !!item.isIllustration;
+            keywords = [...item.keywords];
+            activeThumbnail = item.thumbnail || '';
+            updateTitleCounter();
+            renderKeywords();
+            document.getElementById('add-queue-btn-text').textContent = 'Update Queue Item';
+            switchTab('generator');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('Loaded item into editor', 'info');
+        }
+
+        function deleteQueueItem(id) {
+            queue = queue.filter(q => q.id !== id);
+            saveQueueToStorage();
+            renderQueueTables();
+            showToast('Item removed from queue', 'info');
+        }
+
+        function clearQueue() {
+            if (!queue.length) return;
+            queue = [];
+            saveQueueToStorage();
+            renderQueueTables();
+            showToast('Queue cleared', 'info');
+        }
+
+        function resetForm() {
+            editingQueueId = null;
+            document.getElementById('input-filename').value = '';
+            document.getElementById('input-title').value = '';
+            document.getElementById('input-description').value = '';
+            document.getElementById('input-ai').checked = false;
+            document.getElementById('add-queue-btn-text').textContent = 'Add to CSV Queue';
+            keywords = [];
+            clearCurrentPreview();
+            updateTitleCounter();
+            document.getElementById('desc-counter').textContent = '0 chars';
+            renderKeywords();
+        }
+
+        function renderQueueTables() {
+            document.getElementById('queue-badge').textContent = queue.length;
+            document.getElementById('mob-queue-badge').textContent = queue.length;
+            document.getElementById('inline-queue-count').textContent = `${queue.length} item${queue.length !== 1 ? 's' : ''}`;
+
+            const emptyRow = (cols) => `<tr><td colspan="${cols}" class="py-10 text-center text-xs text-slate-400">Your queue is empty. Fill out the Metadata Editor and click <strong>Add to CSV Queue</strong>.</td></tr>`;
+
+            // Inline Table
+            const inlineBody = document.getElementById('inline-queue-tbody');
+            inlineBody.innerHTML = queue.length ? queue.map(item => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="py-3 px-4">
+                        <div class="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                            ${item.thumbnail ? `<img src="${item.thumbnail}" class="w-full h-full object-cover">` : `<i data-lucide="file-code-2" class="w-4 h-4 text-indigo-500"></i>`}
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300 max-w-[160px] truncate">${escapeHtml(item.filename)}</td>
+                    <td class="py-3 px-4 text-xs font-medium text-slate-800 dark:text-slate-200 max-w-[260px] truncate">${escapeHtml(item.title)}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">${item.keywords.length}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        ${item.isAI ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">AI</span>` : `<span class="text-xs text-slate-400">—</span>`}
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="editQueueItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40" title="Edit">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteQueueItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" title="Delete">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('') : emptyRow(6);
+
+            // Full Queue Tab Table
+            const fullBody = document.getElementById('full-queue-tbody');
+            fullBody.innerHTML = queue.length ? queue.map(item => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="py-3 px-4">
+                        <div class="w-12 h-12 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                            ${item.thumbnail ? `<img src="${item.thumbnail}" class="w-full h-full object-cover">` : `<i data-lucide="file-code-2" class="w-5 h-5 text-indigo-500"></i>`}
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">${escapeHtml(item.filename)}</td>
+                    <td class="py-3 px-4 max-w-md">
+                        <div class="text-xs font-semibold text-slate-900 dark:text-white">${escapeHtml(item.title)}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">${item.platform}</span>
+                    </td>
+                    <td class="py-3 px-4 text-xs font-semibold text-emerald-600 dark:text-emerald-400">${item.keywords.length} tags</td>
+                    <td class="py-3 px-4">
+                        ${item.isAI ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">Generative AI</span>` : `<span class="text-xs text-slate-400">No</span>`}
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="editQueueItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="deleteQueueItem(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>
+            `).join('') : emptyRow(7);
+
+            lucide.createIcons();
+        }
+
+        // --- Real CSV Generation & Download ---
+        function csvEscape(val) {
+            if (val === null || val === undefined) return '';
+            const str = String(val).replace(/"/g, '""');
+            return `"${str}"`;
+        }
+
+        function exportCSV() {
+            if (!queue.length) {
+                showToast('Queue is empty! Add at least one item first.', 'error');
+                return;
+            }
+            let csvContent = '';
+            const fileSuffix = currentPlatform.toLowerCase().replace(/\s+/g, '_');
+
+            if (currentPlatform === 'Adobe Stock') {
+                csvContent += 'Filename,Title,Keywords,Category,Releases\n';
+                queue.forEach(item => {
+                    csvContent += [
+                        csvEscape(item.filename),
+                        csvEscape(item.title),
+                        csvEscape(item.keywords.join(', ')),
+                        csvEscape(item.category1),
+                        csvEscape('')
+                    ].join(',') + '\n';
+                });
+            } else if (currentPlatform === 'Shutterstock') {
+                csvContent += 'Filename,Description,Keywords,Categories,Editorial,Mature content,Illustration\n';
+                queue.forEach(item => {
+                    const cats = [item.category1, item.category2].filter(Boolean).join(',');
+                    csvContent += [
+                        csvEscape(item.filename),
+                        csvEscape(item.description || item.title),
+                        csvEscape(item.keywords.join(',')),
+                        csvEscape(cats),
+                        csvEscape('no'),
+                        csvEscape('no'),
+                        csvEscape(item.isIllustration ? 'yes' : 'no')
+                    ].join(',') + '\n';
+                });
+            } else if (currentPlatform === 'Freepik') {
+                csvContent += 'File name;Title;Keywords;Prompt;Model\n';
+                queue.forEach(item => {
+                    csvContent += [
+                        item.filename,
+                        item.title.replace(/;/g, ','),
+                        item.keywords.join(','),
+                        item.isAI ? item.description.replace(/;/g, ',') : '',
+                        item.isAI ? 'Generative AI' : ''
+                    ].join(';') + '\n';
+                });
+            } else if (currentPlatform === 'Dreamstime') {
+                csvContent += 'Filename,Image Name,Description,Category 1,Category 2,Keywords\n';
+                queue.forEach(item => {
+                    csvContent += [
+                        csvEscape(item.filename),
+                        csvEscape(item.title),
+                        csvEscape(item.description || item.title),
+                        csvEscape(item.category1),
+                        csvEscape(item.category2 || ''),
+                        csvEscape(item.keywords.join(', '))
+                    ].join(',') + '\n';
+                });
+            } else {
+                // Vecteezy
+                csvContent += 'Filename,Title,Description,Keywords\n';
+                queue.forEach(item => {
+                    csvContent += [
+                        csvEscape(item.filename),
+                        csvEscape(item.title),
+                        csvEscape(item.description || item.title),
+                        csvEscape(item.keywords.join(', '))
+                    ].join(',') + '\n';
+                });
+            }
+
+            triggerDownload(csvContent, `csvnest_${fileSuffix}_${Date.now()}.csv`);
+            showToast(`Exported ${queue.length} item(s) for ${currentPlatform}!`, 'success');
+        }
+
+        function triggerDownload(content, filename) {
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- CSV Formatter Tab ---
+        function handleCSVUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('csv-raw-input').value = e.target.result;
+                parseAndPreviewCSV();
+                showToast(`Loaded ${file.name}`, 'success');
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function parseAndPreviewCSV() {
+            const raw = document.getElementById('csv-raw-input').value.trim();
+            if (!raw) {
+                showToast('Please paste CSV content first', 'error');
+                return;
+            }
+            const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+            const rows = lines.map(parseCSVLine);
+            const table = document.getElementById('formatter-preview-table');
+            table.innerHTML = rows.map((row, idx) => {
+                const tag = idx === 0 ? 'th' : 'td';
+                const rowClass = idx === 0 ? 'bg-slate-100 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200' : 'border-t border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300';
+                return `<tr class="${rowClass}">${row.map(cell => `<${tag} class="py-2 px-3 whitespace-nowrap">${escapeHtml(cell)}</${tag}>`).join('')}</tr>`;
+            }).join('');
+            document.getElementById('formatter-preview-wrapper').classList.remove('hidden');
+        }
+
+        function convertCSVFormat(targetPlatform) {
+            const raw = document.getElementById('csv-raw-input').value.trim();
+            if (!raw) {
+                showToast('Paste or upload a CSV first', 'error');
+                return;
+            }
+            const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length < 2) {
+                showToast('CSV must contain a header and at least one data row', 'error');
+                return;
+            }
+            const dataRows = lines.slice(1).map(parseCSVLine);
+            let out = '';
+            if (targetPlatform === 'Adobe Stock') {
+                out = 'Filename,Title,Keywords,Category,Releases\n' + dataRows.map(r => [csvEscape(r[0]||''), csvEscape(r[1]||''), csvEscape(r[2]||''), csvEscape(r[3]||'Business'), csvEscape('')].join(',')).join('\n');
+            } else if (targetPlatform === 'Shutterstock') {
+                out = 'Filename,Description,Keywords,Categories,Editorial,Mature content,Illustration\n' + dataRows.map(r => [csvEscape(r[0]||''), csvEscape(r[1]||''), csvEscape(r[2]||''), csvEscape(r[3]||'Business'), csvEscape('no'), csvEscape('no'), csvEscape('yes')].join(',')).join('\n');
+            } else {
+                out = 'File name;Title;Keywords;Prompt;Model\n' + dataRows.map(r => [(r[0]||''), (r[1]||'').replace(/;/g, ','), (r[2]||''), '', ''].join(';')).join('\n');
+            }
+            triggerDownload(out, `converted_${targetPlatform.toLowerCase().replace(/\s+/g, '_')}.csv`);
+            showToast(`Converted CSV for ${targetPlatform}!`, 'success');
+        }
+
+        // --- Storage Helpers ---
+        function saveQueueToStorage() {
+            try {
+                // Save without huge base64 thumbnails if needed
+                const lightQueue = queue.map(q => ({ ...q, thumbnail: q.thumbnail && q.thumbnail.length > 150000 ? '' : q.thumbnail }));
+                localStorage.setItem('csvnest_queue', JSON.stringify(lightQueue));
+            } catch (e) {}
+        }
+
+        function loadQueueFromStorage() {
+            try {
+                const saved = localStorage.getItem('csvnest_queue');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) queue = parsed;
+                }
+            } catch (e) {}
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+        }
+    </script>
+</body>
+</html>
