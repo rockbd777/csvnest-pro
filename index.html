@@ -322,15 +322,13 @@ Rules:
 ${hint ? "Context: " + hint : ""}`;
 
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: file.type || "image/jpeg", data: b64 } }
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+```[cite: 9]
+
+### এরপর যা করবি
+1. GitHub-এ `index.html` সেভ করে **Commit changes** দে।
+2. ১–২ মিনিট পর `[https://rockbd777.github.io/csvnest-pro/](https://rockbd777.github.io/csvnest-pro/)` রিফ্রেশ করে আবার **Generate Unique Metadata** চাপ।
+3. যদি কোনো কারণে `gemini-3.8-flash`-এও মডেল-নেম এরর আসে, তবে Google AI Studio-র ডকুমেন্টেশনে গিয়ে (এরর মেসেজে যে লিংকটা আছে) বর্তমান অ্যাক্টিভ Flash মডেল নামটা দেখে নিস[cite: 9]।
                 ]
               }]
             })
